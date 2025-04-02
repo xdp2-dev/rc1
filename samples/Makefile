@@ -6,7 +6,7 @@
 
 TOPTARGETS := all clean install
 
-SUBDIRS =
+SUBDIRS = parser
 
 $(TOPTARGETS) : $(SUBDIRS)
 
