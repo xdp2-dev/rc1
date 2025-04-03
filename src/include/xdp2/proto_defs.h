@@ -27,3 +27,5 @@
 /* Include for all defined proto nodes */
 
 /* Don't use header file guard here */
+
+#include "xdp2/proto_defs/proto_arp_rarp.h"
