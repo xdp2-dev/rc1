@@ -37,3 +37,4 @@
 #include "xdp2/proto_defs/proto_igmp.h"
 #include "xdp2/proto_defs/proto_ip.h"
 #include "xdp2/proto_defs/proto_ipv4.h"
+#include "xdp2/proto_defs/proto_ipv4ip.h"
