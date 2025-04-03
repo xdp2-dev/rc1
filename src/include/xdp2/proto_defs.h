@@ -30,3 +30,4 @@
 
 #include "xdp2/proto_defs/proto_arp_rarp.h"
 #include "xdp2/proto_defs/proto_batman.h"
+#include "xdp2/proto_defs/proto_ether.h"
