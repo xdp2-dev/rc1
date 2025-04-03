@@ -46,3 +46,4 @@
 #include "xdp2/proto_defs/proto_l2tp_v0.h"
 #include "xdp2/proto_defs/proto_mpls.h"
 #include "xdp2/proto_defs/proto_ports.h"
+#include "xdp2/proto_defs/proto_ppp.h"
