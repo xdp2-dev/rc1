@@ -52,3 +52,4 @@
 #include "xdp2/proto_defs/proto_tcp.h"
 #include "xdp2/proto_defs/proto_tipc.h"
 #include "xdp2/proto_defs/proto_udp.h"
+#include "xdp2/proto_defs/proto_vlan.h"
