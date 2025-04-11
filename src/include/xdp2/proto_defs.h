@@ -50,6 +50,7 @@
 #include "xdp2/proto_defs/proto_ppp.h"
 #include "xdp2/proto_defs/proto_pppoe.h"
 #include "xdp2/proto_defs/proto_protobuf.h"
+#include "xdp2/proto_defs/proto_srv6.h"
 #include "xdp2/proto_defs/proto_tcp.h"
 #include "xdp2/proto_defs/proto_tipc.h"
 #include "xdp2/proto_defs/proto_udp.h"
