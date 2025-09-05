@@ -33,13 +33,8 @@ int main(int argc, char **argv)
 	return (0);
 }
 EOF
-	if [ "$TARGET_ARCH" == "riscv64" ]; then
-		$CC_GCC -o $TMPDIR/pcaptest $TMPDIR/pcaptest.c 	\
-						-lpcap_xdp2 2>$TMPDIR/pcaplog
-	else
-		$CC_GCC -o $TMPDIR/pcaptest $TMPDIR/pcaptest.c 	\
-					-lpcap > /dev/null 2>$TMPDIR/pcaplog
-	fi
+	$CC_GCC -o $TMPDIR/pcaptest $TMPDIR/pcaptest.c 	\
+				-lpcap > /dev/null 2>$TMPDIR/pcaplog
 
 	case $? in
 		0)	;;
@@ -50,90 +45,6 @@ EOF
 			;;
 	esac
 	rm -f $TMPDIR/pcaptest.c $TMPDIR/pcaptest
-}
-
-check_libpcap_static()
-{
-	PCAP_SRC_DIR=$PWD/../thirdparty/pcap-src
-	PCAP_LIB_DIR=$PWD/../thirdparty/libpcap_xdp2
-
-	if [ "$STATIC_BUILD" == "yes" ]; then
-		if [ "$TARGET_ARCH" == "riscv64" ]; then
-			if [ ! -f $PCAP_LIB_DIR/riscv64/libpcap_xdp2.a ]; then
-				echo "Configuring libpcap static for riscv64 ..."
-				cat >$TMPDIR/build_libpcap.sh <<EOF
-
-				if [ "$SOFT_FLOAT_BUILD" == "yes" ]; then
-					cd $PCAP_SRC_DIR/pcap; ./configure --ccarch riscv64 --enable-soft-float --installdir $PCAP_LIB_DIR;
-				else
-					cd $PCAP_SRC_DIR/pcap; ./configure --ccarch riscv64 --installdir $PCAP_LIB_DIR;
-				fi
-
-				make clean; make install; make clean; rm config.mk; cd -;
-EOF
-				bash $TMPDIR/build_libpcap.sh &>/dev/null; rm -f $TMPDIR/build_libpcap.sh
-				echo "Configuring for libpcap static done"
-					if [ ! -f $PCAP_LIB_DIR/riscv64/libpcap_xdp2.a ]; then
-						echo ""
-						echo "ERROR!!! libpcap_xdp2.a is not found for static binary builds"
-						exit -1
-					else
-						echo "Found libpcap_xdp2.a"
-					fi
-			else
-				echo "Found libpcap_xdp2.a"
-			fi
-		else
-			if [ ! -f $PCAP_LIB_DIR/generic/libpcap_xdp2.a ]; then
-				echo "Configuring libpcap static for generic ..."
-				cat >$TMPDIR/build_libpcap.sh <<EOF
-				cd $PCAP_SRC_DIR/pcap; ./configure --installdir $PCAP_LIB_DIR
-				make clean; make install; make clean; rm config.mk; cd -;
-EOF
-				bash $TMPDIR/build_libpcap.sh &>/dev/null; rm -f $TMPDIR/build_libpcap.sh
-				echo "Configuring for libpcap static done"
-				if [ ! -f $PCAP_LIB_DIR/generic/libpcap_xdp2.a ]; then
-					echo ""
-					echo "ERROR!!! libpcap_xdp2.a is not found for static binary builds"
-					exit -1
-				else
-					echo "Found libpcap_xdp2.a"
-				fi
-			else
-					echo "Found libpcap_xdp2.a"
-			fi
-		fi
-	fi
-}
-
-
-check_libpcap_elf()
-{
-	PCAP_SRC_DIR=$PWD/../thirdparty/pcap-src
-	PCAP_LIB_DIR=$PWD/../thirdparty/libpcap_xdp2
-
-	if [[ "$TARGET_ARCH" == "riscv64" && "$SPIKE_BUILD" == "yes" ]]; then
-		if [ ! -f $PCAP_LIB_DIR/riscv64/libpcap_xdp2elf.a ]; then
-			echo "Configuring libpcap for riscv64 ELF ..."
-			cat >$TMPDIR/build_libpcap.sh <<EOF
-			cd $PCAP_SRC_DIR/pcap; ./configure --ccarch riscv64 --installdir $PCAP_LIB_DIR;
-			make clean; make install; make clean; rm config.mk; cd -;
-EOF
-			bash $TMPDIR/build_libpcap.sh &>/dev/null; rm -f $TMPDIR/build_libpcap.sh
-			echo "Configuring libpcap for riscv64 ELF done"
-			if [ ! -f $PCAP_LIB_DIR/riscv64/libpcap_xdp2elf.a ]; then
-				echo ""
-				echo "ERROR!!! libpcap_xdp2elf.a is not found"
-				echo ""
-				exit -1
-			else
-				echo "Found libpcap_xdp2elf.a"
-			fi
-		else
-			echo "Found libpcap_xdp2elf.a"
-		fi
-	fi
-
 }
 
 check_boostwave()
@@ -411,22 +322,6 @@ if [ -n "$MY_PKG_CONFIG_PATH" ]; then
 	fi
 fi
 
-if [ -n "$TARGET_ARCH" ]; then
-	if [ "$TARGET_ARCH" == "riscv64" ]; then
-		echo "Cross compiler target set to $TARGET_ARCH";
-		DEF_CC_ENV_LOC="/opt/$TARGET_ARCH"
-		SYSROOT_LOC="${DEF_CC_ENV_LOC}/sysroot"
-		CC_ENV_TOOLCHAIN="$DEF_CC_ENV_LOC/bin/"
-		CC_ENC_TOOLS_BINS_PREFIX="riscv64-unknown-linux-gnu"
-		CC_ENC_TOOLS_BINS_ELF_PREFIX="riscv64-unknown-elf"
-		CC_ARCH_LIB="riscv64-linux-gnu"
-	else
-		echo "Unknown target $TARGET_ARCH"
-		exit 1
-	fi
-	check_cross_compiler_environment
-fi
-
 echo "# Generated config based on" $INCLUDE >$CONFIG
 echo "ifneq (\$(TOP_LEVEL_MAKE),y)" >> $CONFIG
 quiet_config >> $CONFIG
@@ -446,57 +341,16 @@ echo ' python$(PYTHON_VER)-embed`' >> $CONFIG
 echo 'CAT=cat' >> $CONFIG
 
 # Set up architecture variables
-if [ -n "$TARGET_ARCH" ]; then
-	CC_TARGET="$TARGET_ARCH"
-	CC_TOOLCHAIN_BIN="$CC_ENV_TOOLCHAIN"
-	#CC_BIN_PREFIX="$CC_ENC_TOOLS_BINS_ELF_PREFIX-"
-	CC_BIN_PREFIX="$CC_ENC_TOOLS_BINS_PREFIX-"
-	CC_A_LIB="$SYSROOT_LOC/usr/lib/$CC_ARCH_LIB"
-	CC_LIB="$SYSROOT_LOC/lib"
-	CC_INCS="-I$SYSROOT_LOC/usr/include -I$SYSROOT_LOC/usr/include/riscv64-linux-gnu"
-	CC_ELF="$CC_ENV_TOOLCHAIN/$CC_ENC_TOOLS_BINS_ELF_PREFIX-gcc"
-	CC_GCC="$CC_ENV_TOOLCHAIN/$CC_ENC_TOOLS_BINS_PREFIX-gcc"
-	LD_GCC="$CC_ENV_TOOLCHAIN/$CC_ENC_TOOLS_BINS_PREFIX-ld"
-	CC_CXX="$CC_ENV_TOOLCHAIN/$CC_ENC_TOOLS_BINS_PREFIX-g++"
-	CC_AR="$CC_ENV_TOOLCHAIN/$CC_ENC_TOOLS_BINS_PREFIX-ar"
-	CFLAGS_N="$CC_INCS"
-	LIBS_N="-L$CC_A_LIB -L$CC_LIB"
-	LLVM_CONFIG="/opt/riscv64/bin/llvm-config"
-
-	GCC_SYSROOT="--sysroot=${DEF_CC_ENV_LOC}/sysroot"
-
-	CC_GCC="$CC_GCC $GCC_SYSROOT"
-
-	# Set up compiler options
-	if [[ "$COMPILER" == "clang" && "$TARGET_ARCH" == "riscv64" ]]; then
-		CC_CLANG="/opt/riscv64/bin/clang"
-		CLANG_FLAGS="-no-integrated-as"
-
-		GCC_TOOLCHAIN="--gcc-toolchain=${DEF_CC_ENV_LOC}/sysroot/usr"
-		CLANG_SYSROOT="--sysroot=${DEF_CC_ENV_LOC}/sysroot"
-
-		CLANG_TARGET="--target=$CC_ENC_TOOLS_BINS_PREFIX"
-
-		CLANG_NOWARNS="-Wno-unused-function -Wno-unused-command-line-argument"
-
-		CC_GCC="$CC_CLANG $CLANG_TARGET $CLANG_SYSROOT $CLANG_SEARCH_DIR"
-		CC_GCC="$CC_GCC $GCC_TOOLCHAIN"
-		CC_GCC="$CC_GCC $CLANG_FLAGS $EXTRA $CLANG_NOWARNS $CC_MARCH_FLAGS"
-
-		echo Clang command line: $CC_GCC
-	fi
-else
-	LLVM_CONFIG="llvm-config"
-	CC_GCC="gcc"
-	if [ "$COMPILER" == "clang" ]; then
-		CC_GCC="clang"
-	fi
-	CC_CXX="g++"
-	CC_AR="ar"
-	CFLAGS_N=""
-	LIBS_N=""
-	LIBS_NL=""
+LLVM_CONFIG="llvm-config"
+CC_GCC="gcc"
+if [ "$COMPILER" == "clang" ]; then
+	CC_GCC="clang"
 fi
+CC_CXX="g++"
+CC_AR="ar"
+CFLAGS_N=""
+LIBS_N=""
+LIBS_NL=""
 
 if [ -z "$ARCH" ]; then
 	# Architecture was not set from command line, try to determine
@@ -534,19 +388,6 @@ echo "TARGETS = \$(TEST_TARGET)" >> $CONFIG
 echo "PKG_CONFIG := $PKG_CONFIG" >> $CONFIG
 echo "TARGET_ARCH := $TARGET_ARCH" >> $CONFIG
 
-
-if [ "$TARGET_ARCH" == "riscv64" ]; then
-	echo "LIBPCAP_XDP2_PATH := $DEF_CC_ENV_LOC/sysroot/lib" >> $CONFIG
-	if [ "$TARGET_ARCH" == "riscv64" ]; then
-		cd $DEF_CC_ENV_LOC
-		LIBPCAP_XDP2_FILENAME=$(basename $(find -name libpcap_xdp2.so.?.*))
-		cd - &>/dev/null
-		echo "PCAP library filename is "$LIBPCAP_XDP2_FILENAME
-		LIBPCAP_XDP2_MAJORVER=$(echo $LIBPCAP_XDP2_FILENAME | cut -f3 -d. )
-	fi
-	echo "LIBPCAP_XDP2_FILENAME := $LIBPCAP_XDP2_FILENAME" >> $CONFIG
-	echo "LIBPCAP_XDP2_MAJORVER := $LIBPCAP_XDP2_MAJORVER" >> $CONFIG
-fi
 
 if [ -z "$INSTALLDIR" ]; then
 	INSTALLDIR=$PWD/../../install/$ARCH
@@ -594,14 +435,11 @@ echo "COMPILER is $COMPILER"
 : ${CC:="$CC_GCC $CFLAGS_N"}
 : ${CXX:="$CC_CXX $CFLAGS_N"}
 : ${LD:="$LD_GCC"}
-if [ "$TARGET_ARCH" == "riscv64" ]; then
-       : ${HOST_LLVM_CONFIG:="/opt/riscv64/bin/llvm-config"}
+
+if [ -f "/opt/riscv64/bin/llvm-config" ]; then
+	: ${HOST_LLVM_CONFIG:="/opt/riscv64/bin/llvm-config"}
 else
-        if [ -f "/opt/riscv64/bin/llvm-config" ]; then
-                : ${HOST_LLVM_CONFIG:="/opt/riscv64/bin/llvm-config"}
-        else
-                : ${HOST_LLVM_CONFIG:="/usr/bin/llvm-config"}
-        fi
+	: ${HOST_LLVM_CONFIG:="/usr/bin/llvm-config"}
 fi
 
 : ${LLVM_CONFIG:="$LLVM_CONFIG"}
@@ -618,8 +456,6 @@ echo "LDFLAGS := $LDFLAGS" >> $CONFIG
 
 
 check_libpcap
-check_libpcap_static
-check_libpcap_elf
 check_boostsystem
 check_boostwave
 check_boostthread
